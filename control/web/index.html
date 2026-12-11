@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<!--
+=============================================================================
+Mikroservo-Roboterarm | Digitaler Zwilling und PC-Steuerung
+=============================================================================
+
+Projekt:
+  3D-gedruckter Roboterarm mit fünf Achsen, Zahnradgreifer und digitalem
+  Zwilling: konstruiert in Fusion 360, gesteuert von einem Arduino UNO R4
+  WiFi, im Browser als 3D-Modell live mitbewegt
+
+Teilbereich:
+  PC-Steuerung: 3D-Modell, Bewegen, Programm aus Posen
+
+Projektpfad:
+  control/web/index.html
+
+Beschreibung:
+  Oberfläche der PC-Steuerung. Wird vom Startprogramm control/steuerung.py
+  ausgeliefert, das den Arduino per USB findet und verbindet. Links zeigt
+  das 3D-Modell die Stellung des echten Arms, rechts wird bewegt und ein
+  Ablauf aus Posen gebaut und abgespielt. Ohne Arm läuft alles als Demo.
+  Anleitung: README.md im Hauptordner
+
+Autor:      Oliver Braun
+GitHub:     https://github.com/olli-br
+Repository: https://github.com/olli-br/mikroservo-roboterarm-mit-digitalem-zwilling
+Webseite:   http://olli-br.de
+Jahr:       2026
+
+Copyright (c) 2026 Oliver Braun
+SPDX-License-Identifier: MIT
+Lizenztext: LICENSE im Hauptordner des Repositorys
+=============================================================================
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roboterarm · Digitaler Zwilling</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8833a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21h9'/%3E%3Cpath d='M6.5 21v-2.5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2V21'/%3E%3Cpath d='M9 16.5 7 9.5'/%3E%3Cpath d='m7 9.5 8.5-3'/%3E%3Cpath d='m15.5 6.5 2.5 3'/%3E%3Cpath d='m18 9.5 2-1.5M18 9.5l.5 2.5'/%3E%3Ccircle cx='7' cy='9.5' r='1.6' fill='%23e8833a' stroke='none'/%3E%3Ccircle cx='15.5' cy='6.5' r='1.4' fill='%23e8833a' stroke='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+ <div class="brand">
+  <span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h9"/><path d="M6.5 21v-2.5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2V21"/><path d="M9 16.5 7 9.5"/><path d="m7 9.5 8.5-3"/><path d="m15.5 6.5 2.5 3"/><path d="m18 9.5 2-1.5M18 9.5l.5 2.5"/><circle cx="7" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15.5" cy="6.5" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+  <h1>Mikroservo-Roboterarm</h1>
+  <span class="twin">Digitaler Zwilling</span>
+ </div>
+ <div class="top-r">
+  <button class="pill" id="pill" type="button" title="Verbindung"><i></i><span id="linkName">nicht verbunden</span></button>
+  <button class="btn ghost" id="btnConn" type="button">Verbinden</button>
+  <button class="btn stop" id="btnOff" type="button" data-needs-link title="Alle Servos stromlos (Esc). Arm vorher festhalten!">Alle aus</button>
+ </div>
+</header>
+
+<main>
+ <section class="stage">
+  <canvas id="gl" aria-label="3D-Modell des Roboterarms"></canvas>
+  <div class="hud tl">
+   <span class="chip">Greifer <b id="tipX">–</b> vor · <b id="tipZ">–</b> seitlich · <b id="tipY">–</b> hoch <small>mm</small></span>
+  </div>
+  <div class="hud tr">
+   <button class="chip btnchip" id="viewFront" type="button">Vorne</button>
+   <button class="chip btnchip" id="viewSide" type="button">Seite</button>
+   <button class="chip btnchip" id="viewTop" type="button">Oben</button>
+  </div>
+  <div class="hud bl">
+   <span class="chip" id="hint">Ziehen = drehen · Rad = zoomen</span>
+  </div>
+ </section>
+
+ <aside class="side">
+  <nav class="tabs" role="tablist">
+   <button role="tab" aria-selected="true" data-tab="move">Bewegen</button>
+   <button role="tab" aria-selected="false" data-tab="prog">Programm</button>
+   <button role="tab" aria-selected="false" data-tab="off">Offset</button>
+   <button role="tab" aria-selected="false" data-tab="log">Konsole</button>
+  </nav>
+
+  <!-- ============================================================ Bewegen -->
+  <section class="pane" id="tab-move">
+   <div class="card warn" id="offHint" hidden>
+    <b>Alle Servos sind aus.</b> Regler grob auf die jetzige Stellung des Arms schieben, Arm festhalten, dann <b>Alle einschalten</b> oder einzeln über den Punkt vor dem Namen.
+   </div>
+
+   <div class="joints" id="joints"></div>
+
+   <div class="grip-quick">
+    <span class="muted">Greifer</span>
+    <button class="btn sm" id="gripOpen" type="button" data-needs-link>Auf</button>
+    <button class="btn sm" id="gripClose" type="button" data-needs-link>Zu</button>
+   </div>
+
+   <div class="card">
+    <label class="field">Tempo <output id="spdOut">–</output>
+     <input type="range" id="spd" min="5" max="180" step="5" value="45" data-needs-link>
+    </label>
+    <div class="row">
+     <button class="btn" id="btnPower" type="button" data-needs-link>Alle einschalten</button>
+     <button class="btn" id="btnHome" type="button" data-needs-link>Grundstellung</button>
+     <button class="btn" id="btnStop" type="button" data-needs-link>Stopp</button>
+    </div>
+   </div>
+
+   <div class="card cube">
+    <div class="row between"><h2>Würfel <small class="muted">15 mm</small></h2><span class="muted small" id="cubeInfo">–</span></div>
+    <div class="row">
+     <label class="field inline">vor <input type="number" id="cubeX" step="5" value="110"> mm</label>
+     <label class="field inline">seitlich <input type="number" id="cubeZ" step="5" value="110"> mm</label>
+     <label class="field inline">gedreht <input type="number" id="cubeR" step="15" value="0"> °</label>
+    </div>
+    <div class="row">
+     <button class="btn sm" id="cubePlace" type="button">Hinstellen</button>
+     <button class="btn sm" id="cubePick" type="button" aria-pressed="false">Auf Boden klicken</button>
+     <button class="btn sm" id="cubeHide" type="button">Ausblenden</button>
+    </div>
+   </div>
+
+   <button class="btn primary wide" id="btnSave" type="button" data-needs-link>Pose speichern <kbd>P</kbd></button>
+   <p class="muted small">Regler = Ziel, Strich = Stellung des Arms. <kbd>Leertaste</kbd> Stopp · <kbd>H</kbd> Grundstellung · <kbd>Esc</kbd> alle aus</p>
+  </section>
+
+  <!-- ============================================================ Programm -->
+  <section class="pane" id="tab-prog" hidden>
+   <div class="card">
+    <div class="row between">
+     <h2>Ablauf</h2>
+     <span class="muted small" id="progInfo">–</span>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <p class="muted" id="stepsEmpty">Noch keine Schritte. Arm im Reiter <b>Bewegen</b> stellen und <b>Pose speichern</b> (<kbd>P</kbd>).</p>
+    <div class="row">
+     <button class="btn primary" id="btnPlay" type="button" data-needs-link>▶ Abspielen</button>
+     <label class="check"><input type="checkbox" id="loop"> Schleife</label>
+     <label class="field inline">Tempo <output id="progSpdOut">–</output>
+      <input type="range" id="progSpd" min="5" max="120" step="5" value="40">
+     </label>
+    </div>
+   </div>
+
+   <div class="row">
+    <button class="btn sm" id="btnExport" type="button">Exportieren</button>
+    <button class="btn sm" id="btnImport" type="button">Importieren</button>
+    <button class="btn sm danger" id="btnClear" type="button">Alle löschen</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+   </div>
+  </section>
+
+  <!-- ============================================================ Offset -->
+  <section class="pane" id="tab-off" hidden>
+   <div class="card">
+    <h2>Offset zum echten Arm</h2>
+    <p class="muted small">Arm im Reiter <b>Bewegen</b> so stellen, dass er wirklich senkrecht und gerade steht, dann <b>Jetzige Stellung übernehmen</b>. Oder Offsets direkt eintragen. Der Arm bleibt beim Übernehmen stehen, nur die Zählung verschiebt sich: Danach ist diese Stellung 0° und das 3D-Modell passt.</p>
+    <div class="offs" id="offs"></div>
+    <div class="row">
+     <button class="btn" id="offFromPose" type="button" data-needs-link>Jetzige Stellung übernehmen</button>
+     <button class="btn primary" id="offApply" type="button" data-needs-link>Übernehmen &amp; speichern</button>
+    </div>
+    <div class="row">
+     <button class="btn sm danger" id="offReset" type="button" data-needs-link>Werkseinstellung</button>
+    </div>
+   </div>
+  </section>
+
+  <!-- ============================================================ Konsole -->
+  <section class="pane" id="tab-log" hidden>
+   <pre class="log" id="log" aria-live="polite"></pre>
+   <form class="cmd" id="cmdForm">
+    <input id="cmdIn" placeholder="Befehl, z. B. ?  oder  S 1 20" autocomplete="off" spellcheck="false" data-needs-link>
+    <button class="btn" type="submit" data-needs-link>Senden</button>
+   </form>
+   <p class="muted small">
+    <code>?</code> Zustand · <code>C</code> Konfiguration · <code>J v0 … v5</code> alle Gelenke · <code>S i v</code> ein Gelenk ·
+    <code>E</code>/<code>E i</code> ein · <code>R</code>/<code>R i</code> aus · <code>V</code> Tempo · <code>H</code> Grundstellung · <code>X</code> Stopp ·
+    <code>P i s</code> Servo direkt · <code>K</code> Kalibrierung · <code>W</code> speichern · <code>T</code> Signal messen
+   </p>
+   <p class="small"><a href="test.html">Einfacher Servotest</a> <span class="muted">(ohne 3D, ein Servo nach dem anderen)</span></p>
+  </section>
+ </aside>
+</main>
+
+<!-- ============================================================ Verbinden -->
+<div id="conn" class="modal" role="dialog" aria-modal="true" aria-labelledby="connTitle" hidden>
+ <div class="box">
+  <button class="x" id="connClose" type="button" aria-label="schließen" hidden>✕</button>
+  <h2 id="connTitle">Arm verbinden</h2>
+
+  <div id="modeBridge" hidden>
+   <ol class="checklist">
+    <li id="ckUsb"><b>Arduino per USB-C anschließen</b><span>Datenkabel, Firmware RoboterArm.ino aufgespielt.</span></li>
+    <li id="ckFound"><b>Arm wird gesucht …</b><span id="ckFoundText">Das Startprogramm prüft alle USB-Anschlüsse.</span></li>
+    <li id="ckPower"><b>Netzteil der Servos einschalten</b><span>6,0 V. Die Servos bleiben aus, bis sie hier eingeschaltet werden.</span></li>
+   </ol>
+   <div class="row" id="portRow" hidden>
+    <select id="portSel" aria-label="Anschluss"></select>
+    <button class="btn sm" id="portUse" type="button">Diesen nehmen</button>
+   </div>
+   <div class="row center">
+    <button class="btn primary" id="bRetry" type="button">Erneut suchen</button>
+    <button class="btn" id="bDemo1" type="button">Demo ohne Arm</button>
+   </div>
+  </div>
+
+  <div id="modeSerial" hidden>
+   <p>Arduino per USB-C anschließen, <b>Verbinden</b> klicken und im Fenster des Browsers den Anschluss wählen (meist „UNO R4 WiFi“ oder „usbmodem…“).</p>
+   <div class="row center">
+    <button class="btn primary" id="bSerial" type="button">Verbinden</button>
+    <button class="btn" id="bDemo2" type="button">Demo ohne Arm</button>
+   </div>
+   <p class="muted small">Einfacher: im Terminal <code>python3 control/steuerung.py</code> starten. Das findet den Arduino von selbst.</p>
+  </div>
+
+  <div id="modeNone" hidden>
+   <p>Diese Seite wurde direkt geöffnet. Verbinden geht über das Startprogramm. Im Hauptordner des Repositorys im Terminal:</p>
+   <p><code>python3 control/steuerung.py</code></p>
+   <p class="muted small">Die Steuerung öffnet sich dann im Browser und verbindet sich selbst.</p>
+   <p class="muted small">Läuft das Startprogramm schon, wechselt diese Seite gleich von selbst dorthin.</p>
+   <div class="row center"><button class="btn primary" id="bDemo3" type="button">Demo ohne Arm</button></div>
+  </div>
+
+  <p class="err" id="connErr" hidden></p>
+ </div>
+</div>
+
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="model/roboterarm.js"></script>
+<script src="arm3d.js"></script>
+<script src="link.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

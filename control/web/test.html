@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!--
+=============================================================================
+Mikroservo-Roboterarm | Einfacher Servotest
+=============================================================================
+
+Projekt:
+  3D-gedruckter Roboterarm mit fünf Achsen, Zahnradgreifer und digitalem
+  Zwilling: konstruiert in Fusion 360, gesteuert von einem Arduino UNO R4
+  WiFi, im Browser als 3D-Modell live mitbewegt
+
+Teilbereich:
+  Servotest ohne 3D-Ansicht
+
+Projektpfad:
+  control/web/test.html
+
+Beschreibung:
+  Ein Gelenk nach dem anderen einschalten und langsam bewegen. Läuft über
+  das Startprogramm control/steuerung.py.
+
+Autor:      Oliver Braun
+GitHub:     https://github.com/olli-br
+Repository: https://github.com/olli-br/mikroservo-roboterarm-mit-digitalem-zwilling
+Webseite:   http://olli-br.de
+Jahr:       2026
+
+Copyright (c) 2026 Oliver Braun
+SPDX-License-Identifier: MIT
+Lizenztext: LICENSE im Hauptordner des Repositorys
+=============================================================================
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roboterarm · Servotest</title>
+<style>
+  :root { --bg:#0e1424; --card:#161e33; --line:#2a3553; --ink:#e8ecf5; --muted:#8a95b0; --ok:#3ec27a; --bad:#e2574c; --acc:#e8833a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0 12px 0 0; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--bad); display:inline-block; margin-right:6px; }
+  .dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .sp { flex:1; }
+  button { font:inherit; color:var(--ink); background:#22304f; border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  button:hover { border-color:var(--muted); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.stop { background:var(--bad); border-color:var(--bad); font-weight:600; }
+  button.go { background:var(--ok); border-color:var(--ok); color:#06210f; font-weight:600; }
+  select { font:inherit; color:var(--ink); background:#22304f; border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  main { max-width:980px; margin:0 auto; padding:16px 18px 40px; }
+  .help { color:var(--muted); margin:0 0 14px; }
+  .joint { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; display:grid; grid-template-columns: 190px 1fr auto; gap:6px 16px; align-items:center; }
+  .joint.on { border-color:var(--ok); }
+  .joint.off .move { opacity:.75; }
+  .nm b { display:block; font-size:16px; }
+  .nm small { color:var(--muted); }
+  .move { display:flex; align-items:center; gap:6px; }
+  .move input[type=range] { flex:1; accent-color:var(--acc); }
+  .move button { padding:5px 9px; min-width:40px; }
+  .val { font-variant-numeric:tabular-nums; min-width:150px; text-align:right; color:var(--muted); }
+  .val b { color:var(--ink); font-size:17px; }
+  .hint { grid-column:1 / -1; color:var(--muted); font-size:13px; }
+  #log { background:#0a0f1c; border:1px solid var(--line); border-radius:8px; padding:8px 10px; height:120px; overflow:auto; font:12px/1.4 ui-monospace, monospace; color:var(--muted); white-space:pre-wrap; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:16px 0 8px; }
+  a { color:var(--acc); }
+  @media (max-width:760px) { .joint { grid-template-columns:1fr; } .val { text-align:left; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Servotest</h1>
+  <span><span class="dot" id="connDot"></span><span id="connTxt">nicht verbunden</span></span>
+  <span class="sp"></span>
+  <label>Tempo
+    <select id="speed">
+      <option value="5">5 °/s (sehr langsam)</option>
+      <option value="10" selected>10 °/s</option>
+      <option value="20">20 °/s</option>
+      <option value="40">40 °/s</option>
+    </select>
+  </label>
+  <button class="stop" id="allOff" title="Alle Servos stromlos. Arm vorher festhalten!">Alle aus</button>
+</header>
+
+<main>
+  <p class="help">
+    Nach dem Start sind alle Servos <b>aus</b>. Für jedes Gelenk:
+    <b>1.</b> Regler grob auf die Stellung stellen, in der das Gelenk gerade steht (Mitte = 90°),
+    <b>2.</b> Arm festhalten und <b>Ein</b> klicken,
+    <b>3.</b> mit Regler oder −/+ langsam bewegen.
+    Ein Servo kennt seine eigene Stellung nicht: Beim Einschalten fährt es auf den Reglerwert. Liegt der nah an der echten Stellung, bewegt sich fast nichts.
+  </p>
+  <div id="joints"></div>
+
+  <div class="row">
+    <button id="measure">Signal messen</button>
+    <span class="help" style="margin:0">misst am Arduino, ob an jedem eingeschalteten Pin ein Servo-Signal herauskommt</span>
+    <span class="sp"></span>
+    <a href="index.html">Volle Steuerung mit 3D</a>
+  </div>
+  <div id="log"></div>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const TYPES = ["MG995", "MG995", "MG995", "MG995", "SG90", "SG90"];
+let cfg = null, state = null, ui = [], connected = false, busy = false, preset = false;
+
+function log(t) { const el = $("#log"); el.textContent += new Date().toLocaleTimeString() + "  " + t + "\n"; el.scrollTop = el.scrollHeight; }
+
+async function cmd(line, quiet) {
+  const r = await fetch("/api/cmd", { method: "POST", body: line }).then(r => r.json());
+  (r.messages || []).forEach(m => log(m));
+  if (r.error) { log("Fehler: " + r.error); throw new Error(r.error); }
+  if (r.reply && r.reply.err) log("Arduino: " + r.reply.err);
+  if (!quiet) log("> " + line);
+  if (r.reply && r.reply.q) showState(r.reply);
+  return r.reply;
+}
+
+/* erlaubter Servobereich je Gelenk aus der Kalibrierung (Servowinkel 0…180) */
+function range(j) {
+  const a = j.zero + j.scale * j.min, b = j.zero + j.scale * j.max;
+  return [Math.max(0, Math.round(Math.min(a, b))), Math.min(180, Math.round(Math.max(a, b)))];
+}
+const toJoint = (i, s) => (s - cfg.joints[i].zero) / cfg.joints[i].scale;
+
+function build() {
+  const box = $("#joints"); box.innerHTML = ""; ui = [];
+  cfg.joints.forEach((j, i) => {
+    const [lo, hi] = range(j);
+    const el = document.createElement("div");
+    el.className = "joint off";
+    el.innerHTML = `
+      <div class="nm"><b>${i + 1} · ${j.name}</b><small>Pin D${j.pin} · ${TYPES[i] || ""} · ${lo}…${hi}°</small></div>
+      <div class="move">
+        <button data-d="-5">−5</button><button data-d="-1">−1</button>
+        <input type="range" min="${lo}" max="${hi}" step="1">
+        <button data-d="1">+1</button><button data-d="5">+5</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="val">Ziel <b class="tg">–</b>° · ist <span class="is">–</span>°</span>
+        <button class="pw go">Ein</button>
+      </div>
+      <div class="hint"></div>`;
+    const u = { i, el, lo, hi, range: el.querySelector("input"), tg: el.querySelector(".tg"), is: el.querySelector(".is"),
+                pw: el.querySelector(".pw"), hint: el.querySelector(".hint"), dragging: false, t: null };
+    // Startwert immer die Mitte (90°): gemerkte Werte waren oft veraltet
+    // und ließen das Servo beim Einschalten an den Anschlag springen.
+    u.range.value = state.en[i] ? Math.round(state.s[i]) : Math.min(hi, Math.max(lo, 90));
+    u.tg.textContent = u.range.value;
+    u.range.oninput = () => { u.dragging = true; u.tg.textContent = u.range.value; clearTimeout(u.t); u.t = setTimeout(() => go(u, +u.range.value), 150); };
+    u.range.onchange = () => { u.dragging = false; go(u, +u.range.value); };
+    el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => go(u, +u.range.value + +b.dataset.d));
+    u.pw.onclick = () => togglePower(u);
+    ui.push(u); box.appendChild(el);
+  });
+  preset = true;
+}
+
+/* Ziel setzen: eingeschaltet → fahren, ausgeschaltet → nur als Startwinkel merken */
+async function go(u, s) {
+  s = Math.min(u.hi, Math.max(u.lo, Math.round(s)));
+  u.range.value = s; u.tg.textContent = s;
+  if (state && state.en[u.i]) await cmd(`P ${u.i} ${s}`, true).catch(() => {});
+  else await sendPreset();
+}
+
+/* Zielwerte aller Gelenke übertragen, ohne ein Servo einzuschalten */
+async function sendPreset() {
+  const v = ui.map(u => state.en[u.i] ? state.t[u.i] : toJoint(u.i, +u.range.value));
+  await cmd("J " + v.map(x => x.toFixed(1)).join(" "), true).catch(() => {});
+}
+
+async function togglePower(u) {
+  if (state.en[u.i]) { await cmd("R " + u.i).catch(() => {}); return; }
+  await sendPreset();                       // erst Ziel = Reglerwert, dann Strom
+  await cmd(`P ${u.i} ${u.range.value}`).catch(() => {});
+}
+
+
+function showState(s) {
+  state = s;
+  ui.forEach(u => {
+    const on = !!s.en[u.i];
+    u.el.className = "joint " + (on ? "on" : "off");
+    u.pw.textContent = on ? "Aus" : "Ein";
+    u.pw.className = "pw " + (on ? "" : "go");
+    u.is.textContent = on ? Math.round(s.s[u.i]) : "?";
+    if (on && !u.dragging && document.activeElement !== u.range) { u.range.value = Math.round(s.t[u.i] * cfg.joints[u.i].scale + cfg.joints[u.i].zero); u.tg.textContent = u.range.value; }
+    u.hint.textContent = on ? "an: hält die Stellung mit voller Kraft. Lässt es sich von Hand leicht verdrehen, kommt am Servo kein Strom oder kein Signal an."
+                            : "aus: Regler zuerst auf die jetzige Stellung stellen, dann Ein.";
+  });
+}
+
+async function poll() {
+  try {
+    const st = await fetch("/api/status").then(r => r.json());
+    connected = !!st.connected;
+    $("#connDot").className = "dot" + (connected ? " on" : "");
+    $("#connTxt").textContent = connected ? `verbunden (${st.device.replace("/dev/cu.", "")})` : (st.error || "Arduino nicht gefunden, USB prüfen");
+    if (connected && !cfg) {
+      cfg = await cmd("C", true);
+      state = await cmd("?", true);
+      build(); showState(state);
+      await cmd("V " + $("#speed").value, true);
+      if (!state.en.some(Boolean)) await sendPreset();
+      log("Verbunden. Alle Servos aus: Gelenk für Gelenk einschalten.");
+    } else if (connected) {
+      await cmd("?", true);
+    } else if (cfg) { cfg = null; $("#joints").innerHTML = ""; log("Verbindung weg."); }
+  } catch (e) {
+    $("#connTxt").textContent = "Startprogramm läuft nicht";
+  }
+  setTimeout(poll, 400);
+}
+
+$("#allOff").onclick = () => cmd("R").catch(() => {});
+$("#speed").onchange = () => cmd("V " + $("#speed").value).catch(() => {});
+$("#measure").onclick = async () => {
+  const r = await cmd("T", true).catch(() => null);
+  if (!r || !r.pulse) return;
+  log("Signal je Gelenk (µs, 0 = aus/kein Signal): " + r.pulse.map((p, i) => `${i + 1}:${p}`).join("  "));
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") cmd("R").catch(() => {}); });
+poll();
+</script>
+</body>
+</html>

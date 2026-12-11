@@ -1,0 +1,10 @@
+{
+	"autodeskProduct": "Fusion",
+	"type": "script",
+	"author": "Oliver Braun",
+	"description": {
+		"": "Exportiert jedes Druckteil der offenen Baugruppe als STEP und STL und schreibt eine Teileliste."
+	},
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

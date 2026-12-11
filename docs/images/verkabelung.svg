@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 560" width="940" height="560" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<rect width="940" height="560" rx="14" fill="#0e0e10"/>
+<text x="30" y="42" fill="#ececee" font-size="20" font-weight="600" text-anchor="start">Verkabelung</text>
+<text x="30" y="64" fill="#a3a6ad" font-size="13" font-weight="400" text-anchor="start">Servos aus eigenem Netzteil, Masse gemeinsam mit dem Arduino, nur die Signalleitungen gehen an den Arduino</text>
+<rect x="30" y="92" width="210" height="78" rx="10" fill="#1b1c1f" stroke="#e9bd55"/>
+<text x="46" y="120" fill="#ececee" font-size="15" font-weight="600" text-anchor="start">Netzteil 6 V, 3–5 A</text>
+<text x="46" y="142" fill="#a3a6ad" font-size="12" font-weight="400" text-anchor="start">nur für die Servos (rot +, schwarz −)</text>
+<text x="46" y="159" fill="#a3a6ad" font-size="12" font-weight="400" text-anchor="start">grüne Erdungsbuchse frei lassen</text>
+<line x1="240" y1="112" x2="875" y2="112" stroke="#ff6b70" stroke-width="3"/>
+<text x="282" y="105" fill="#ff6b70" font-size="12" font-weight="400" text-anchor="start">+6 V (rot)</text>
+<line x1="240" y1="150" x2="890" y2="150" stroke="#a3a6ad" stroke-width="3"/>
+<text x="282" y="168" fill="#a3a6ad" font-size="12" font-weight="400" text-anchor="start">GND (braun/schwarz)</text>
+<rect x="30" y="220" width="210" height="300" rx="10" fill="#1b1c1f" stroke="#5f86ee"/>
+<text x="46" y="250" fill="#ececee" font-size="15" font-weight="600" text-anchor="start">Arduino UNO R4 WiFi</text>
+<text x="46" y="270" fill="#a3a6ad" font-size="12" font-weight="400" text-anchor="start">Strom und Daten über USB-C</text>
+<line x1="240" y1="496" x2="270" y2="496" stroke="#a3a6ad" stroke-width="2"/>
+<line x1="270" y1="496" x2="270" y2="150" stroke="#a3a6ad" stroke-width="2"/>
+<circle cx="270" cy="150" r="4" fill="#a3a6ad"/>
+<text x="228" y="500" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">GND</text>
+<text x="282" y="490" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">gemeinsame Masse</text>
+<text x="228" y="304" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">D3</text>
+<circle cx="240" cy="300" r="3.5" fill="#e0843f"/>
+<path d="M240 300 H330 V227 H700" fill="none" stroke="#e0843f" stroke-width="2"/>
+<rect x="700" y="200" width="210" height="44" rx="8" fill="#1b1c1f" stroke="#e9bd55"/>
+<text x="714" y="219" fill="#ececee" font-size="13" font-weight="600" text-anchor="start">Basis</text>
+<text x="714" y="236" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">MG995 · Signal orange</text>
+<circle cx="875" cy="210" r="3" fill="#ff6b70"/>
+<circle cx="890" cy="210" r="3" fill="#a3a6ad"/>
+<text x="228" y="338" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">D5</text>
+<circle cx="240" cy="334" r="3.5" fill="#e0843f"/>
+<path d="M240 334 H344 V283 H700" fill="none" stroke="#e0843f" stroke-width="2"/>
+<rect x="700" y="256" width="210" height="44" rx="8" fill="#1b1c1f" stroke="#e9bd55"/>
+<text x="714" y="275" fill="#ececee" font-size="13" font-weight="600" text-anchor="start">Schulter</text>
+<text x="714" y="292" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">MG995 · Signal orange</text>
+<circle cx="875" cy="266" r="3" fill="#ff6b70"/>
+<circle cx="890" cy="266" r="3" fill="#a3a6ad"/>
+<text x="228" y="372" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">D6</text>
+<circle cx="240" cy="368" r="3.5" fill="#e0843f"/>
+<path d="M240 368 H358 V339 H700" fill="none" stroke="#e0843f" stroke-width="2"/>
+<rect x="700" y="312" width="210" height="44" rx="8" fill="#1b1c1f" stroke="#e9bd55"/>
+<text x="714" y="331" fill="#ececee" font-size="13" font-weight="600" text-anchor="start">Ellbogen</text>
+<text x="714" y="348" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">MG995 · Signal orange</text>
+<circle cx="875" cy="322" r="3" fill="#ff6b70"/>
+<circle cx="890" cy="322" r="3" fill="#a3a6ad"/>
+<text x="228" y="406" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">D9</text>
+<circle cx="240" cy="402" r="3.5" fill="#e0843f"/>
+<path d="M240 402 H372 V395 H700" fill="none" stroke="#e0843f" stroke-width="2"/>
+<rect x="700" y="368" width="210" height="44" rx="8" fill="#1b1c1f" stroke="#e9bd55"/>
+<text x="714" y="387" fill="#ececee" font-size="13" font-weight="600" text-anchor="start">Handgelenk neigen</text>
+<text x="714" y="404" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">MG995 · Signal orange</text>
+<circle cx="875" cy="378" r="3" fill="#ff6b70"/>
+<circle cx="890" cy="378" r="3" fill="#a3a6ad"/>
+<text x="228" y="440" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">D10</text>
+<circle cx="240" cy="436" r="3.5" fill="#e0843f"/>
+<path d="M240 436 H386 V451 H700" fill="none" stroke="#e0843f" stroke-width="2"/>
+<rect x="700" y="424" width="210" height="44" rx="8" fill="#1b1c1f" stroke="#5f86ee"/>
+<text x="714" y="443" fill="#ececee" font-size="13" font-weight="600" text-anchor="start">Handgelenk drehen</text>
+<text x="714" y="460" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">SG90 · Signal orange</text>
+<circle cx="875" cy="434" r="3" fill="#ff6b70"/>
+<circle cx="890" cy="434" r="3" fill="#a3a6ad"/>
+<text x="228" y="474" fill="#ececee" font-size="12" font-weight="400" text-anchor="end">D11</text>
+<circle cx="240" cy="470" r="3.5" fill="#e0843f"/>
+<path d="M240 470 H400 V507 H700" fill="none" stroke="#e0843f" stroke-width="2"/>
+<rect x="700" y="480" width="210" height="44" rx="8" fill="#1b1c1f" stroke="#5f86ee"/>
+<text x="714" y="499" fill="#ececee" font-size="13" font-weight="600" text-anchor="start">Greifer</text>
+<text x="714" y="516" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="start">SG90 · Signal orange</text>
+<circle cx="875" cy="490" r="3" fill="#ff6b70"/>
+<circle cx="890" cy="490" r="3" fill="#a3a6ad"/>
+<line x1="875" y1="112" x2="875" y2="488" stroke="#ff6b70" stroke-width="2"/>
+<line x1="890" y1="150" x2="890" y2="488" stroke="#a3a6ad" stroke-width="2"/>
+<text x="910" y="542" fill="#a3a6ad" font-size="11" font-weight="400" text-anchor="end">Pins: firmware/RoboterArm/config.h</text>
+</svg>

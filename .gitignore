@@ -1,0 +1,46 @@
+# =============================================================================
+# Mikroservo-Roboterarm | .gitignore
+# =============================================================================
+# Repository: https://github.com/olli-br/mikroservo-roboterarm-mit-digitalem-zwilling
+# =============================================================================
+
+# --- PlatformIO / Arduino ----------------------------------------------------
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+*.elf
+*.bin
+*.hex
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Fusion 360 --------------------------------------------------------------
+# Sicherungen und Zwischenstände, die Fusion beim lokalen Export anlegt
+*.f3d.bak
+*~lock*
+
+# --- Editoren / IDEs ---------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- Betriebssystem ----------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# --- Lokale Geheimnisse ------------------------------------------------------
+.env
+
+# --- Lokale Werkzeug-Einstellungen und Ausgaben ----------------------------
+.claude/
+.cursor/
+node_modules/
+*.log

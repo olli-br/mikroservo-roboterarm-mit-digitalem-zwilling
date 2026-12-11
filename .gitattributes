@@ -1,0 +1,26 @@
+# =============================================================================
+# Mikroservo-Roboterarm | .gitattributes
+# =============================================================================
+
+# Zeilenenden vereinheitlichen
+* text=auto eol=lf
+
+# CAD und Bilder sind Binärdateien (kein Diff, kein Zeilenende-Umbau)
+*.f3z binary
+*.f3d binary
+*.step binary
+*.stp binary
+*.stl binary
+*.3mf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.mp4 binary
+*.mov binary
+
+# Fremdcode und erzeugte Dateien nicht in die Sprachstatistik von GitHub zählen
+control/web/vendor/** linguist-vendored
+control/web/model/roboterarm.js linguist-generated
+
